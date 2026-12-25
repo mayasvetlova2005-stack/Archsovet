@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>АРХСОВЕТ.PDF — проверка слайдов</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ color-scheme:light;--bg:#fffef2;--card:#fff;--ink:#17141a;--pink:#c4478a;--pink2:#c6709f;--blue:#1e9bf0;--ok:#2e9e5b;--mid:#d98a1c;--bad:#d04a4a;--mut:#6b6670}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1a22;--card:#2a2630;--ink:#f6f2e4;--pink:#ee8fc0;--pink2:#a8467e;--blue:#5cb8ff;--ok:#5fd08a;--mid:#f0b050;--bad:#ff7a7a;--mut:#aaa3b3}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1a22;--card:#2a2630;--ink:#f6f2e4;--pink:#ee8fc0;--pink2:#a8467e;--blue:#5cb8ff;--ok:#5fd08a;--mid:#f0b050;--bad:#ff7a7a;--mut:#aaa3b3}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+h1,h2{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400;margin:0}
+h1{color:var(--pink);font-size:clamp(20px,5vw,34px);line-height:1.25}h2{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:20px;line-height:1.3}
+.sub{margin:10px 0 18px;border-bottom:4px solid var(--blue);display:inline-block;padding-bottom:4px}
+.box{background:var(--card);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--pink2);padding:14px;margin:16px 0}
+button,.btn{font:inherit;color:var(--ink);background:var(--bg);border:3px solid var(--ink);padding:6px 14px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+button:active{transform:translate(3px,3px);box-shadow:none}button.p{background:var(--pink);color:#fff}
+#drop{border:4px dashed var(--pink);padding:26px 14px;text-align:center}#drop.on{background:color-mix(in srgb,var(--pink) 18%,transparent)}
+.set{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:16px;color:var(--mut);margin-top:12px}
+.set input[type=number]{width:62px;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--ink);padding:2px 4px}
+canvas#city{width:100%;image-rendering:pixelated;border:3px solid var(--ink);display:block;background:var(--bg)}
+.big{font-family:"Press Start 2P",monospace;font-size:clamp(28px,8vw,56px);color:var(--pink);margin:10px 0 4px}
+.bar{height:18px;border:3px solid var(--ink);background:var(--bg)}.bar i{display:block;height:100%;background:var(--pink)}
+#list{display:grid;gap:14px}.card{display:flex;gap:14px;flex-wrap:wrap}.card canvas{width:200px;max-width:100%;border:3px solid var(--ink);align-self:flex-start;background:#fff}
+.card>div{flex:1;min-width:240px}.card h3{margin:0 0 6px;font-weight:700;font-size:20px;line-height:1.3}
+ul.c{list-style:none;margin:10px 0 0;padding:0;font-size:15px}ul.c li{padding:2px 0!important}ul.c li{padding:1px 0}ul.c b{display:inline-block;width:1.4em}
+.ok b{color:var(--ok)}.mid b{color:var(--mid)}.bad b{color:var(--bad)}.na{color:var(--mut)}.n{color:var(--mut)}
+textarea{width:100%;height:150px;font:14px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:3px solid var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>АРХСОВЕТ.PDF</h1>
+<div class="sub">сколько квартала построено в вашей презентации?</div>
+
+<div class="box" id="drop">
+  <h2>Перетащите PDF сюда</h2>
+  <p>или <button class="p" id="pick">выберите файл</button> <button id="demo">покажи пример</button></p>
+  <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  <div class="set">
+    <label>Сетка, колонок <input type="number" id="cols" value="12" min="2" max="24"></label>
+    <label>Поля, % <input type="number" id="mar" value="5" min="0" max="20" step="0.5"></label>
+    <label>Допуск, % <input type="number" id="tol" value="1" min="0.2" max="4" step="0.1"></label>
+    <label><input type="checkbox" id="strict"> на каждом слайде должна быть карта</label>
+  </div>
+  <p class="n" id="status" role="status">Всё считается в браузере: файл никуда не отправляется. Распознавание приблизительное, это скорее шутка, чем приговор.</p>
+</div>
+
+<section id="out" hidden>
+  <div class="box">
+    <canvas id="city" width="192" height="108" role="img" aria-label="Пиксельный квартал: чем лучше слайды, тем выше дома"></canvas>
+    <div class="big" id="pct"></div><div class="bar"><i id="fill"></i></div>
+    <p id="verdict"></p>
+    <button id="copy">скопировать отчёт</button>
+    <textarea id="rep" hidden readonly></textarea>
+  </div>
+  <div id="list"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const CRIT=[['map','Карта',15],['legend','Легенда',15],['scale','Масштабная линейка',12],['mtitle','Название карты',12],['title','Заголовок слайда',12],['left','Выравнивание по левому краю',10],['num','Номер слайда',8],['grid','Соответствие сетке',10],['north','Стрелка на север',4],['read','Читаемость текста',2]];
+let RAW=[],RES=[],THUMBS=[];
+
+/* ---------- чтение PDF ---------- */
+async function extract(page,n){
+  const vp=page.getViewport({scale:1}),W=vp.width,H=vp.height,U=pdfjsLib.Util,O=pdfjsLib.OPS;
+  const tc=await page.getTextContent();
+  const items=tc.items.filter(i=>i.str.trim()).map(i=>{const t=U.transform(vp.transform,i.transform);return{s:i.str.trim(),x:t[4],y:t[5],w:i.width,h:Math.hypot(t[2],t[3]),f:i.fontName}});
+  items.sort((a,b)=>a.y-b.y||a.x-b.x);
+  const lines=[];
+  items.forEach(it=>{const l=lines.find(l=>Math.abs(l.y-it.y)<it.h*.5&&it.x-l.x2<it.h*1.5&&it.x>=l.x-1);
+    if(l){l.t+=' '+it.s;l.x2=it.x+it.w;l.h=Math.max(l.h,it.h)}else lines.push({t:it.s,x:it.x,x2:it.x+it.w,y:it.y,h:it.h})});
+  const ol=await page.getOperatorList();let m=[1,0,0,1,0,0],st=[],imgs=[],paths=0;
+  ol.fnArray.forEach((f,i)=>{const a=ol.argsArray[i];
+    if(f===O.save)st.push(m);else if(f===O.restore)m=st.pop()||m;else if(f===O.transform)m=U.transform(m,a);
+    else if(f===O.constructPath)paths++;
+    else if(f===O.paintImageXObject||f===O.paintInlineImageXObject){const q=U.transform(vp.transform,m);
+      const xs=[0,1,0,1].map((u,k)=>q[0]*u+q[2]*(k>1?1:0)+q[4]),ys=[0,1,0,1].map((u,k)=>q[1]*u+q[3]*(k>1?1:0)+q[5]);
+      const x=Math.min(...xs),y=Math.min(...ys);imgs.push({x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y})}});
+  return{n,W,H,items,lines,imgs,paths,fonts:new Set(items.map(i=>i.f)).size};
+}
+
+/* ---------- оценка слайда ---------- */
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
+function evaluate(r,c){
+  const{W,H,items,lines,imgs,paths}=r,res={},txt=lines.map(l=>l.t).join(' ').toLowerCase();
+  const set=(id,s,note,na)=>res[id]={s:Math.max(0,Math.min(1,s)),note,na:!!na};
+  const big=imgs.filter(i=>i.w*i.h>=.05*W*H).sort((a,b)=>b.w*b.h-a.w*a.h)[0],fr=big?big.w*big.h/(W*H):0;
+  const hasMap=fr>=.12||paths>400,mb=fr>=.05?big:null,na=!hasMap&&!c.strict,mh=med(lines.map(l=>l.h))||1;
+  const inMap=l=>mb&&l.x>mb.x&&l.x<mb.x+mb.w&&l.y>mb.y&&l.y<mb.y+mb.h;
+  set('map',fr>=.12?1:fr>=.05?.5:paths>400?.6:0,fr>=.12?'крупная картинка, '+Math.round(fr*100)+'% слайда':paths>400?'похоже на векторную карту':'крупной карты не видно');
+  let s=0,note='слова «легенда» нет';
+  if(/легенд|условн\S*\s+обознач|обозначени/.test(txt)){s=1;note='есть заголовок легенды и перечень'}
+  else{const k=Math.max(0,...lines.map(l=>lines.filter(q=>Math.abs(q.x-l.x)<.012*W&&q.t.length<=40&&q.x2-q.x<.4*W&&!/^\d+$/.test(q.t)).length));
+    if(k>=4){s=1;note='нашёл перечень обозначений ('+k+' строк в столбик)'}
+    else if(k===3){s=.7;note='похоже на перечень обозначений (3 строки)'}
+    else note='перечня обозначений не нашёл'}
+  set('legend',s,note,na);
+  const nums=items.filter(i=>/^\d+([.,]\d+)?\s?(км|м|km|m)?$/i.test(i.s)),row=Math.max(0,...nums.map(a=>nums.filter(b=>Math.abs(b.y-a.y)<a.h*.6).length)),unit=/(^|\s)(км|km)(\s|$)|\d\s?(км|м|km)\b/.test(txt);
+  set('scale',row>=3&&unit?1:row>=3?.7:/масштаб|1\s?:\s?\d{3,}/.test(txt)?.6:0,row>=3?(unit?'цифры и единицы в ряд':'цифры в ряд, единиц нет'):'линейки не нашёл',na);
+  const top=lines.filter(l=>l.y<.3*H&&!/^\d{1,3}$/.test(l.t)).sort((a,b)=>b.h-a.h)[0];
+  set('title',top?(top.h>=1.2*mh?1:.6):0,top?(top.h>=1.2*mh?'крупный текст сверху':'сверху текст есть, но не выделен размером'):'сверху текста нет');
+  const cand=lines.filter(l=>l.t.length>=3&&l.h>=1.25*mh&&(!mb||(l.x2>mb.x-.06*W&&l.x<mb.x+mb.w+.06*W&&l.y>mb.y-.1*H&&l.y<mb.y+mb.h+.1*H)));
+  const own=cand.find(l=>l!==top);
+  set('mtitle',own?1:cand.length?.5:/(схема|карта|план)\b/.test(txt)?.6:0,own?'есть подпись у карты':cand.length?'совпадает с заголовком слайда':'подписи у карты нет',na);
+  const pool=lines.filter(l=>l.t.length>=3&&!/^\d+$/.test(l.t)&&!inMap(l));
+  if(pool.length<3)set('left',1,'мало текста — придраться не к чему');
+  else{const k=Math.max(...pool.map(l=>pool.filter(q=>Math.abs(q.x-l.x)<.008*W).length))/pool.length;
+    set('left',k>=.75?1:k/.75,Math.round(k*100)+'% строк на одной левой линии')}
+  const pn=items.find(i=>/^\d{1,3}$/.test(i.s)&&(i.x<.12*W||i.x>.88*W)&&(i.y<.12*H||i.y>.88*H));
+  set('num',pn?(+pn.s===r.n?1:.7):0,pn?(+pn.s===r.n?'номер в углу, совпадает':'номер есть, но '+pn.s+' ≠ '+r.n):'номера в углу нет');
+  const M=c.mar/100*W,step=(W-2*M)/c.cols,tol=c.tol/100*W,edges=lines.filter(l=>l.t.length>=3&&!/^\d+$/.test(l.t)).map(l=>l.x);
+  imgs.filter(i=>i.w*i.h>=.05*W*H).forEach(i=>edges.push(i.x,i.x+i.w));
+  const gk=edges.filter(x=>{const d=Math.abs(((x-M)%step+step)%step);return Math.min(d,step-d)<=tol&&x>=M-tol&&x<=W-M+tol}).length;
+  set('grid',edges.length?gk/edges.length:0,edges.length?gk+' из '+edges.length+' краёв попали в сетку '+c.cols+' кол.':'нечего сравнивать');
+  set('north',items.some(i=>/^(n|с)$/i.test(i.s))||/север|north/.test(txt)?1:0,'ищу букву N/С рядом со стрелкой',na);
+  const hs=lines.filter(l=>!/^\d+$/.test(l.t)).map(l=>l.h/H).sort((a,b)=>a-b),p=hs.length?hs[Math.floor(hs.length*.1)]:1;
+  set('read',p>=.014?1:p>=.01?.6:.2,p>=.014?'шрифт читаем':'есть очень мелкий текст');
+  let sw=0,tw=0;CRIT.forEach(([id,,w])=>{if(!res[id].na){sw+=w*res[id].s;tw+=w}});
+  return{res,pct:tw?Math.round(100*sw/tw):0};
+}
+const verdict=p=>p<20?'Участок под застройку: пустырь. Генплан не согласован.':p<40?'Стройка заморожена: фундамент есть, этажей нет.':p<60?'Отправлено на доработку. Кран стоит, прораб ушёл.':p<80?'Согласовано с замечаниями.':p<95?'Согласовано. Можно заселять!':'Образцовый квартал! Приглашаем на архсовет.';
+
+/* ---------- пиксельный город ---------- */
+const dark=matchMedia('(prefers-color-scheme:dark)').matches;let frame=0,CITY=[];
+function drawCity(){
+  const cv=$('#city'),g=cv.getContext('2d'),W=192,H=108,n=CITY.length;if(!n)return;
+  const ink=dark?'#f6f2e4':'#17141a',pink=dark?'#ee8fc0':'#c6709f',sky=dark?'#1d1a22':'#fffef2';
+  g.fillStyle=sky;g.fillRect(0,0,W,H);
+  g.fillStyle=pink;g.beginPath();for(let i=0;i<28;i++){const a=i/28*6.283,r=i%2?26+(i*7%9):52+(i*5%11);g.lineTo(96+Math.cos(a)*r*1.5,60+Math.sin(a)*r*.95)}g.fill();
+  g.fillStyle=dark?'#ffe27a':'#ffd34d';g.fillRect(8,8,8,8);
+  g.fillStyle=dark?'#4a4558':'#e4dfcf';[[20,14],[120,10],[160,24]].forEach(([x,y],i)=>{const o=(x+frame*(1+i*.4)*.6)%220-20;g.fillRect(o,y,18,4);g.fillRect(o+4,y-3,10,3)});
+  g.fillStyle='#808080';g.fillRect(0,88,W,20);g.fillStyle=dark?'#cfcab8':'#fffef2';for(let x=4;x<W;x+=16)g.fillRect(x,98,8,2);
+  const k=Math.min(n,14),bw=Math.max(8,Math.min(20,Math.floor(176/k))),x0=Math.floor((W-k*bw)/2),deck=Math.round(CITY.reduce((a,b)=>a+b,0)/n*100);
+  for(let t=0;t<Math.floor(deck/20);t++){const x=10+t*37%170;g.fillStyle='#8a8a68';g.fillRect(x,84,1,4);g.fillStyle='#a5a57c';g.fillRect(x-2,80,5,5)}
+  CITY.slice(0,k).forEach((sc,i)=>{const x=x0+i*bw,fl=Math.max(1,Math.round(sc*8)),h=fl*7+2,y=88-h,w=bw-2;
+    g.fillStyle=ink;g.fillRect(x,y-1,w+2,h+1);g.fillStyle=dark?'#e9e4d6':'#fff';g.fillRect(x+1,y+1,w,h-1);
+    g.fillStyle=pink;g.fillRect(x,y-3,w+2,3);
+    const cols=Math.max(1,Math.floor((w-1)/4));
+    for(let r=0;r<fl;r++)for(let c=0;c<cols;c++){const q=r*cols+c,lit=((q*37+i*11)%100)/100<sc&&!((q+frame)%29===0&&sc<.95);
+      g.fillStyle=lit?(dark?'#ffd75e':'#8fd0ff'):(dark?'#8b869a':'#cfcfcf');g.fillRect(x+3+c*4,y+3+r*7,2,3)}
+    if(sc<.4){const sw=Math.round(Math.sin((frame+i*3)/4)*2);g.fillStyle=ink;g.fillRect(x+bw/2,y-18,1,15);g.fillRect(x+bw/2-6,y-18,14,1);g.fillRect(x+bw/2-5+sw,y-17,1,6)}
+    if(sc>=.9){g.fillStyle=ink;g.fillRect(x+bw/2,y-12,1,9);g.fillStyle='#c4478a';g.fillRect(x+bw/2+1,y-12,5,3)}});
+}
+setInterval(()=>{if(!document.hidden&&CITY.length){frame++;drawCity()}},220);
+
+/* ---------- вывод ---------- */
+const cfg=()=>({cols:+$('#cols').value||12,mar:+$('#mar').value||0,tol:+$('#tol').value||1,strict:$('#strict').checked});
+function render(){
+  const c=cfg();RES=RAW.map(r=>evaluate(r,c));CITY=RES.map(r=>r.pct/100);
+  const deck=Math.round(RES.reduce((a,r)=>a+r.pct,0)/RES.length);
+  $('#out').hidden=false;$('#pct').textContent=deck+'%';$('#fill').style.width=deck+'%';$('#verdict').textContent=verdict(deck)+' Слайдов: '+RES.length+'.';
+  $('#list').innerHTML='';
+  RES.forEach((r,i)=>{const card=document.createElement('article');card.className='box card';
+    if(THUMBS[i])card.append(THUMBS[i]);const d=document.createElement('div');
+    d.innerHTML='<h3>Слайд '+RAW[i].n+' · '+r.pct+'%</h3><div class="n">'+verdict(r.pct)+'</div><ul class="c">'+CRIT.map(([id,name])=>{const x=r.res[id];
+      const cl=x.na?'na':x.s>=.8?'ok':x.s>=.4?'mid':'bad',ic=x.na?'–':x.s>=.8?'✓':x.s>=.4?'~':'✗';
+      return'<li class="'+cl+'"><b>'+ic+'</b>'+name+' <span class="n">— '+(x.na?'не карта, не считаю':x.note)+'</span></li>'}).join('')+'</ul>';
+    card.append(d);$('#list').append(card)});
+  drawCity();
+}
+async function run(buf){
+  const st=$('#status');try{
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;RAW=[];THUMBS=[];
+    for(let i=1;i<=pdf.numPages;i++){st.textContent='Осматриваем слайд '+i+' из '+pdf.numPages+'…';
+      const p=await pdf.getPage(i);RAW.push(await extract(p,i));
+      const vp=p.getViewport({scale:200/p.getViewport({scale:1}).width}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+      await p.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;THUMBS.push(cv)}
+    st.textContent='Готово! Проверено слайдов: '+pdf.numPages+'.';render();$('#out').scrollIntoView({behavior:'smooth'});
+  }catch(e){st.textContent='Не получилось прочитать PDF ('+(e&&e.message||e)+'). Попробуйте экспорт из Figma или PowerPoint ещё раз.'}
+}
+function demo(){
+  RAW=[];THUMBS=[];const r=Math.sin;
+  for(let i=1;i<=8;i++){const q=Math.abs(r(i*2.3)),res={};
+    CRIT.forEach(([id,,w],k)=>{const s=Math.abs(r(i*7+k*3))>.35+i*.04?1:Math.abs(r(i+k))>.5?.5:0;res[id]={s,note:'демо-данные'}});
+    RAW.push({demo:res,n:i,pct:0})}
+  RES=RAW.map(x=>{let sw=0,tw=0;CRIT.forEach(([id,,w])=>{sw+=w*x.demo[id].s;tw+=w});return{res:x.demo,pct:Math.round(100*sw/tw)}});
+  CITY=RES.map(x=>x.pct/100);const deck=Math.round(RES.reduce((a,x)=>a+x.pct,0)/RES.length);
+  $('#out').hidden=false;$('#pct').textContent=deck+'%';$('#fill').style.width=deck+'%';$('#verdict').textContent=verdict(deck)+' Это демо-квартал.';
+  $('#list').innerHTML='';drawCity();$('#status').textContent='Показан демо-квартал. Загрузите свой PDF — и посмотрим, что построили студенты.';
+}
+$('#pick').onclick=()=>$('#file').click();$('#demo').onclick=demo;
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)f.arrayBuffer().then(run)};
+const dz=$('#drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)f.arrayBuffer().then(run)});
+['cols','mar','tol','strict'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(RAW.length&&RAW[0].W)render()}));
+$('#copy').onclick=()=>{const deck=$('#pct').textContent,t=['АРХСОВЕТ.PDF — итог: '+deck,$('#verdict').textContent,''].concat(RES.map((r,i)=>'Слайд '+(i+1)+': '+r.pct+'% — не хватает: '+(CRIT.filter(([id])=>!r.res[id].na&&r.res[id].s<.8).map(c=>c[1]).join(', ')||'всё в порядке'))).join('\n');
+  const ta=$('#rep');ta.hidden=false;ta.value=t;ta.select();try{navigator.clipboard&&navigator.clipboard.writeText(t)}catch(e){}};
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+</script>
+</body>
+</html>
